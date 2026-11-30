@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<title>Bayswater Master Board - COMPLETE v3.9.17</title>
+<title>Bayswater Master Board - COMPLETE v3.9.21</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <script>/* PREVIEW_ASOF: the manager-app "This Shabbos" preview opens the board with &preview=1&asof=YYYY-MM-DDTHH:MM:SS, and the board then behaves as if it were that moment. The TV never has these in its address, so it is unaffected. */
 (function(){try{var q=location.search;if(!/[?&]preview=1/.test(q))return;var m=/[?&]asof=([^&]+)/.exec(q);if(!m)return;var RD=Date,t=new RD(decodeURIComponent(m[1])).getTime();if(isNaN(t))return;var off=t-RD.now();
@@ -1679,10 +1679,14 @@ function updateUI() {
     let civYearForTal  = now.getFullYear();
 
     function isLeapYearForTal(y) { return (y%4===0 && y%100!==0) || y%400===0; }
-    let talUmatarDay = isLeapYearForTal(civYearForTal - 1) ? 5 : 4;
+    // v3.9.19: start = Maariv of Dec 4 (Dec 5 in a civil year BEFORE a civil leap year); a Friday-night start moves to Motzei Shabbos.
+    // The switch happens in the evening (at RT / nightfall) of the start day, not at midnight before it.
+    let talUmatarDay = isLeapYearForTal(civYearForTal + 1) ? 5 : 4;
+    let talStartForTal = new Date(civYearForTal, 11, talUmatarDay);
+    if (talStartForTal.getDay() === 5) talUmatarDay += 1;
 
     let isTalUmatar = false;
-    if (civMonthForTal === 12 && civDayForTal >= talUmatarDay) isTalUmatar = true;
+    if (civMonthForTal === 12 && (civDayForTal > talUmatarDay || (civDayForTal === talUmatarDay && rtSecs > 0 && cSec >= rtSecs))) isTalUmatar = true;
     else if (civMonthForTal === 1 || civMonthForTal === 2) isTalUmatar = true;
     else if (civMonthForTal === 3) isTalUmatar = true;
     else if (civMonthForTal === 4) isTalUmatar = true;
@@ -2523,6 +2527,73 @@ function headerLineToText(seg) {
     return m ? normHebrewText(String(seg).slice(m[0].length), true) : normHebrewText(seg, false);
 }
 
+/* ===== SEASON HEADER LINES (v3.9.21 Kahal): automatic header notices, nothing to set in the manager app. Each shows from 2 days before through the day itself, then disappears:
+   - ותן טל ומטר: Maariv of Dec 4 (Dec 5 in a civil year before a civil leap year); a Friday-night start moves to Motzei Shabbos.
+   - ותן ברכה: first weekday Amidah of Chol Hamoed (Maariv after the 2nd Yom Tov day; Motzei Shabbos if that night is Shabbos).
+   - מוריד הגשם: Shemini Atzeres (22 Tishrei), at Musaf.
+   - מוריד הטל (Kahal only): first day of Pesach (15 Nisan), at Musaf.
+   Hebrew dates are worked out by the browser itself (Intl Hebrew calendar), so nothing here depends on the Sheet's Zmanim tab; only the parsha name
+   in the ותן טל ומטר line is taken from the schedule when it has it. If the browser cannot do Hebrew dates, the schedule's own Hebrew dates are used instead.
+   Any problem here returns no line and never affects the header. */
+var SEASON_HAS_TAL = true;
+function seasonHeaderLines(nowArg) {
+    try {
+        var now = nowArg || new Date();
+        var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        var mo = today.getMonth();
+        var sched = (typeof schedule !== 'undefined' && schedule) ? schedule : {};
+        var DAYN = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'ששי', 'שבת'];
+        var addD = function (d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); };
+        var diffD = function (a, b) { return Math.round((a.getTime() - b.getTime()) / 86400000); };
+        var isLeap = function (y) { return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; };
+        var inWin = function (S) { var d = diffD(today, S); return d >= -2 && d <= 0; };
+        var hebFmt = null;
+        try { hebFmt = new Intl.DateTimeFormat('en-u-ca-hebrew', { day: 'numeric', month: 'long' }); } catch (e) { hebFmt = null; }
+        var hebOf = function (d) {                       // Hebrew day number + month (English name) of a civil day (changes at civil midnight, like the schedule)
+            if (!hebFmt) return null;
+            var o = { d: 0, m: '' };
+            hebFmt.formatToParts(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12)).forEach(function (p) { if (p.type === 'day') o.d = +p.value; if (p.type === 'month') o.m = String(p.value); });
+            return o.d ? o : null;
+        };
+        // civil date of a Hebrew date (monthEn e.g. "Tishri"/"Nisan", monthHe the schedule's Hebrew word), searched from today+from to today+to
+        var findHeb = function (monthEn, monthHe, dayNum, from, to) {
+            if (hebFmt) {
+                for (var k = from; k <= to; k++) { var D = addD(today, k), h = hebOf(D); if (h && h.d === dayNum && h.m.toLowerCase() === monthEn.toLowerCase()) return D; }
+                return null;
+            }
+            var keys = Object.keys(sched);                // fallback: the schedule's own Hebrew dates
+            for (var i = 0; i < keys.length; i++) {
+                var hs = (sched[keys[i]] && sched[keys[i]].heb) || "";
+                if (hs.indexOf(monthHe) >= 0 && extractHebDay(hs) === dayNum) { var p = keys[i].split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+            }
+            return null;
+        };
+        var startLine = function (S, phrase, motzei, tail) {
+            if (S.getDay() === 6) return motzei + " מתחילין לומר " + phrase;
+            return "ביום " + DAYN[S.getDay()] + " בערב" + tail + " מתחילין לומר " + phrase;
+        };
+        var out = [];
+        if (mo === 11) {                                                  // ותן טל ומטר
+            var y = today.getFullYear(), S = new Date(y, 11, isLeap(y + 1) ? 5 : 4);
+            if (S.getDay() === 5) S = addD(S, 1);
+            if (inWin(S)) {
+                var pr = (sched[getIso(S)] && sched[getIso(S)].parsha) ? " פרשת " + sched[getIso(S)].parsha : "";
+                out.push(startLine(S, "ותן טל ומטר", "מוצאי שבת קודש" + pr, ""));
+            }
+        }
+        if (mo === 8 || mo === 9) {                                       // מוריד הגשם - Shemini Atzeres
+            var SA = findHeb("Tishri", "תשרי", 22, 0, 2);
+            if (SA && inWin(SA)) out.push("בשמיני עצרת במוסף מתחילין לומר מוריד הגשם");
+        }
+        if (mo >= 2 && mo <= 4) {                                         // Pesach
+            var E = findHeb("Nisan", "ניסן", 16, -1, 2);
+            if (E) { var S2 = (E.getDay() === 5) ? addD(E, 1) : E; if (inWin(S2)) out.push(startLine(S2, "ותן ברכה", "מוצאי שבת חול המועד", " (חול המועד)")); }
+            if (SEASON_HAS_TAL) { var P = findHeb("Nisan", "ניסן", 15, 0, 2); if (P && inWin(P)) out.push("ביום א' דפסח במוסף מתחילין לומר מוריד הטל"); }
+        }
+        return out;
+    } catch (e) { return []; }
+}
+function allHeaderLines() { return headerLines.concat(seasonHeaderLines()); }
 function stHeaderSet(el, seg, shulName) {
     if (seg === shulName) { el.textContent = normHebrewText(seg, false); el.style.color = ''; el.style.fontFamily = ''; el.style.fontWeight = ''; return; }
     var raw = String(seg), nk = /^\s*\{nikud\}\s*/i.exec(raw);
@@ -2585,7 +2656,7 @@ async function runHeaderMarquee() {
 
     while (true) {
         const offsetPx = getCenterOffsetPx();
-        if (headerPause || headerLines.length === 0) {
+        if (headerPause || allHeaderLines().length === 0) {
             const e0 = els[restIdx >= 0 ? restIdx : 0], e1 = els[restIdx === 1 ? 0 : 1];
             e1.style.display = 'none';
             e0.style.display = '';
@@ -2598,9 +2669,9 @@ async function runHeaderMarquee() {
             continue;
         }
 
-        const segments = [SHUL_NAME, ...headerLines];
+        const segments = [SHUL_NAME, ...allHeaderLines()];
         for (const seg of segments) {
-            if (headerPause || headerLines.length === 0) break;
+            if (headerPause || allHeaderLines().length === 0) break;
             const inIdx = (restIdx === 0) ? 1 : 0;
             const inEl = els[inIdx];
             inEl.style.display = '';
