@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<title>Bayswater Master Board - COMPLETE v3.9.21</title>
+<title>Bayswater Master Board - COMPLETE v3.9.23</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <script>/* PREVIEW_ASOF: the manager-app "This Shabbos" preview opens the board with &preview=1&asof=YYYY-MM-DDTHH:MM:SS, and the board then behaves as if it were that moment. The TV never has these in its address, so it is unaffected. */
 (function(){try{var q=location.search;if(!/[?&]preview=1/.test(q))return;var m=/[?&]asof=([^&]+)/.exec(q);if(!m)return;var RD=Date,t=new RD(decodeURIComponent(m[1])).getTime();if(isNaN(t))return;var off=t-RD.now();
@@ -981,7 +981,7 @@ function getHoshanaText(todayIso, cSecNow, alosSec, minchaGedolahSec) {
 // it's a single day; Chanukah day 8) it ends offsetSec before RT that
 // evening, same pattern as isLedavidActive's Simchat Torah cutoff —
 // Bayswater passes 1200 (20 min), Chesed V'Emes passes 1500 (25 min).
-function getAlHanissimText(todayIso, cSecNow, offsetSec) {
+function getAlHanissimText(todayIso, cSecNow, offsetSec, startSec) {
     let entry = schedule[todayIso];
     if (!entry || !entry.heb) return "";
     let month = getHebMonthOnly(entry.heb);
@@ -995,6 +995,8 @@ function getAlHanissimText(todayIso, cSecNow, offsetSec) {
     let k25 = findKislev25Iso(todayIso);
     if (k25) {
         let diffDays = (new Date(todayIso).getTime() - new Date(k25).getTime()) / 86400000;
+        // First night of Chanukah is the evening of the day before: starts at the same moment the Omer changes (25 min before RT).
+        if (diffDays === -1) return (startSec > 0 && cSecNow >= startSec) ? "על הנסים" : "";
         if (diffDays >= 0 && diffDays < 7) return "על הנסים"; // days 1-7, unrestricted
         if (diffDays === 7) { // day 8 — ends offsetSec before RT tonight
             if (!entry.z) return "על הנסים";
@@ -1295,18 +1297,27 @@ function rotateP1() {
 // (z[8]) because the candles are lit before Shabbos. Uses the civil date and
 // today's own row. Valid nights 1..8, otherwise 0 (menorah off).
 const CHANUKAH_NIGHT_NAMES = ['','ראשון','שני','שלישי','רביעי','חמישי','ששי','שביעי','שמיני'];
-function getChanukahNight(nowD, todayIso, cSecNow, entry) {
+// The last night shows "זאת חנוכה" instead of "נר שמיני של חנוכה".
+function chanukahLabel(n) { return n === 8 ? 'זאת חנוכה' : 'נר ' + CHANUKAH_NIGHT_NAMES[n] + ' של חנוכה'; }
+function getChanukahNight(nowD, todayIso, cSecNow, entry, rtSecsNow) {
     if (!entry || !entry.z) return 0;
     const k25 = findKislev25Iso(todayIso);
     if (!k25) return 0;
     const diff = Math.round((isoToNoonUTC(todayIso).getTime() - isoToNoonUTC(k25).getTime()) / 86400000);
     if (diff < -1 || diff > 7) return 0;
-    const shkia = getSec(entry.z[9], true);
-    if (!shkia) return 0;
-    let after = cSecNow >= shkia;
-    if (!after && nowD.getDay() === 5) {
-        const plag = getSec(entry.z[8], true);
-        if (plag > 0 && cSecNow >= plag) after = true;
+    // When the night number changes: Friday at candle lighting (lit before Shabbos), Shabbos at Motzei (RT, nothing is lit on
+    // Shabbos), every other day at the same moment the Omer changes (25 min before RT).
+    const dow = nowD.getDay();
+    let after;
+    if (dow === 6) {
+        after = rtSecsNow > 0 && cSecNow >= rtSecsNow;
+    } else if (dow === 5) {
+        let cs = (function(){ let c = getSec((entry.candle || "").trim(), false); if (c && c < 43200) c += 43200; return c; })();
+        if (!cs) cs = getSec(entry.z[9], true);
+        if (!cs) return 0;
+        after = cSecNow >= cs;
+    } else {
+        after = rtSecsNow > 0 && cSecNow >= rtSecsNow - 1500;
     }
     const n = diff + (after ? 2 : 1);
     return (n >= 1 && n <= 8) ? n : 0;
@@ -1535,7 +1546,7 @@ function updateUI() {
     
     let omerKey     = dOmer.omerNum ? String(dOmer.omerNum).trim() : null;
 
-    let chanukahN = getChanukahNight(now, getIso(now), cSec, dToday);
+    let chanukahN = getChanukahNight(now, getIso(now), cSec, dToday, rtSecs);
     $('OMER').classList.toggle('has-mn', chanukahN > 0);
     if (chanukahN > 0) {
         // v3.9.15: Chanukah menorah replaces whatever the Omer box shows (picture, Omer, default message) for the 8 days.
@@ -1548,7 +1559,7 @@ function updateUI() {
         if ($('O2').dataset.mk !== mnKey || !$('O2').querySelector('.mn')) {
             $('O2').dataset.mk = mnKey;
             $('O2').style.fontSize = '';
-            $('O2').innerHTML = '<div class="mn">' + menorahSVG(chanukahN) + '<div class="nl">נר ' + CHANUKAH_NIGHT_NAMES[chanukahN] + ' של חנוכה</div>' +
+            $('O2').innerHTML = '<div class="mn">' + menorahSVG(chanukahN) + '<div class="nl">' + chanukahLabel(chanukahN) + '</div>' +
                 '<div class="gr">א פרייליכען חנוכה</div>' +
                 (mnLine ? '<div class="dv"></div><div class="dl"></div>' : '') + '</div>';
             let dlEl = $('O2').querySelector('.dl');
@@ -1644,6 +1655,9 @@ function updateUI() {
     // Only this one line uses this — Motzei Yom Tov, general holiday text,
     // and the Friday-Tachanun line all stay on the exact-RT boundary above.
     let isPastRTMinus25 = (cSec >= rtSecs - 1500) || (cSec < getSec(dToday.z[0], false));
+    // v3.9.23: the Chanukah pill now reads "מזמור שיר חנוכת" (was "...חנוכת הבית").
+    // v3.9.22: "no Tachanun" is shown only where it matters: Shacharis (Alos to chatzos). Never on Shabbos, never at night.
+    let tachWindowOk = dayW !== 6 && cSec >= getSec(dToday.z[0], false) && cSec < getSec(dToday.z[6], false);
     let statusIso;
     if (dayW===0 && cSec < THREE_AM) {
         statusIso = getIso(now);
@@ -1837,7 +1851,7 @@ function updateUI() {
                 sub = "יעלה ויבא";
                 showDefaultBlessingExtra = true;
             } else {
-                sub = tR !== "" ? tR : "אתה חוננתנו";
+                sub = (tR !== "" && tachWindowOk) ? tR : "אתה חוננתנו";
                 showDefaultBlessingExtra = true;
             }
             cls = "teal-box";
@@ -1939,7 +1953,7 @@ function updateUI() {
             // to the same string). Purim/Shushan Purim also blank the sub —
             // same no-Tachanun-text-shown rule as isErevNightfallHoliday above.
             head = hText; 
-            sub = (tR === hText || hText.includes("פורים")) ? "" : tR; 
+            sub = (tR === hText || hText.includes("פורים")) ? "" : (tachWindowOk ? tR : ""); 
             // Hallel — all 8 days of Chanukah, Alos through Mincha Gedolah.
             // Real bug fixed here: a plain Chanukah day (not also Rosh
             // Chodesh, which is handled separately above) landed in this
@@ -1960,7 +1974,7 @@ function updateUI() {
             if (isYaaleVeyavoWindow) sub = sub ? (sub + ", יעלה ויבא") : "יעלה ויבא";
             cls = "teal-box";
             showDefaultBlessingExtra = true;
-        } else if (tR !== "" && !isPastRTMinus25) {
+        } else if (tR !== "" && !isPastRTMinus25 && tachWindowOk) {
             // Tachanun override (RULE 4) — disappears 20 min before RT. If
             // tR is just the generic fallback (matched in the Reason tab
             // but Column B was blank), don't repeat it as a sub-line.
@@ -1978,7 +1992,7 @@ function updateUI() {
                 sub = "אתה חוננתנו"; 
                 cls = "gold-box";
                 showDefaultBlessingExtra = true;
-            } else if (dayW === 5 && !isYomTov && !isEsseraBTevet(dToday.heb) && !isPastRT) {
+            } else if (dayW === 5 && !isYomTov && !isEsseraBTevet(dToday.heb) && !isPastRT && tachWindowOk) {
                 // RULE 13: FRIDAY TACHANUN — still shows that Tachanun isn't
                 // said, but not the reason ("ערב שבת קודש") — that part is
                 // common knowledge and doesn't need spelling out.
@@ -2004,11 +2018,11 @@ function updateUI() {
     if (isLedavidActive(todayIsoForSeason, cSec)) seasonPills.push("לדוד ה' אורי");
     if (isShofarActive(todayIsoForSeason, cSec, isShab)) seasonPills.push("שופר");
     if (isSelichotActive(todayIsoForSeason, cSec, isShab, isYomTov)) seasonPills.push("סליחות");
-    if (isChanukatHabayitActive(todayIsoForSeason, cSec, isShab)) seasonPills.push("מזמור שיר חנוכת הבית");
+    if (isChanukatHabayitActive(todayIsoForSeason, cSec, isShab)) seasonPills.push("מזמור שיר חנוכת");
     if (isParshatHanesiimActive(todayIsoForSeason, cSec)) seasonPills.push("קריאת פרשת הנשיאים");
     let hoshanaText = getHoshanaText(todayIsoForSeason, cSec, getSec(dToday.z[0], false), getSec(dToday.z[7], true));
     if (hoshanaText) seasonPills.push(hoshanaText);
-    let alHanissimText = getAlHanissimText(todayIsoForSeason, cSec, 1200); // Bayswater: 20 min before RT
+    let alHanissimText = getAlHanissimText(todayIsoForSeason, cSec, 1200, rtSecs - 1500); // Bayswater: ends 20 min before RT; first night starts at the Omer time
     if (alHanissimText) seasonPills.push(alHanissimText);
     // עשי"ת — first night of Rosh Hashana through the end of Yom Kippur.
     // Uses dIso (the flipped logical day), not todayIsoForSeason — RH's own
@@ -2070,7 +2084,7 @@ function updateUI() {
     // then. Additive, same as the other demoted lines — never replaces
     // anything else the box is showing.
     let tzidkatchaLine = "";
-    if (isShab && !isYomTov && cSec >= getSec(dToday.z[7], true)) {
+    if (isShab && dayW === 6 && !isYomTov && cSec >= getSec(dToday.z[7], true)) {
         let tomorrowIsoTz = getIso(new Date(now.getTime() + 86400000));
         let tomorrowEntryTz = schedule[tomorrowIsoTz] || {};
         let todayEntryTz = schedule[statusIso] || dDate;
