@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<title>Bayswater Master Board - COMPLETE v3.9.24</title>
+<title>Bayswater Master Board - COMPLETE vv3.9.25</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <script>/* PREVIEW_ASOF: the manager-app "This Shabbos" preview opens the board with &preview=1&asof=YYYY-MM-DDTHH:MM:SS, and the board then behaves as if it were that moment. The TV never has these in its address, so it is unaffected. */
 (function(){try{var q=location.search;if(!/[?&]preview=1/.test(q))return;var m=/[?&]asof=([^&]+)/.exec(q);if(!m)return;var RD=Date,t=new RD(decodeURIComponent(m[1])).getTime();if(isNaN(t))return;var off=t-RD.now();
@@ -2828,5 +2828,109 @@ function checkAndCapture(force = false) {
 
 setInterval(() => checkAndCapture(false), 60000);
 </script>
+<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.9.25 ===== -->
+<style id="sp-style">
+#sp-wrap{position:fixed;inset:0;z-index:2147483000;background:#000;display:none;overflow:hidden;direction:ltr}
+#sp-stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;--k:3.1;overflow:hidden;background:url(Kahal_Plaque_Bg.jpg) 0 0/100% 100%;color:#2b1a0c;}
+#sp-stage *{box-sizing:border-box}
+#sp-fr{position:absolute;inset:0;pointer-events:none;border:calc(var(--k)*30px) solid transparent;border-image:url(Kahal_Plaque_Frame.png) 297 stretch;}
+#sp-in{position:absolute;inset:calc(var(--k)*28px) calc(var(--k)*38px);display:flex;flex-direction:column}
+#sp-bar{display:flex;align-items:center;justify-content:space-between;border-bottom:calc(var(--k)*2px) solid #b8923a;padding-bottom:calc(var(--k)*3px);margin-bottom:calc(var(--k)*6px);}
+#sp-clk{font:800 calc(var(--k)*36px) 'Assistant',Arial,sans-serif;color:#2b1a0c;direction:ltr;min-width:25%}
+#sp-tm{text-align:center}#sp-tm b{display:block;font:700 calc(var(--k)*10px) 'Assistant',Arial,sans-serif;letter-spacing:.1em;color:#7a1f1f}
+#sp-tm span{font:800 calc(var(--k)*26px) 'Assistant',Arial,sans-serif;color:#7a1f1f;direction:ltr;display:block}
+#sp-dt{font:700 calc(var(--k)*12px) 'Assistant',Arial,sans-serif;text-align:right;line-height:1.3;color:#2b1a0c;min-width:25%}
+#sp-ttl{font:400 calc(var(--k)*21px) 'Suez One','Frank Ruhl Libre',serif;text-align:center;color:#7a1f1f;margin:calc(var(--k)*2px) 0 calc(var(--k)*6px);line-height:1.15}
+#sp-body{flex:1;min-height:0;display:flex;gap:calc(var(--k)*12px)}
+#sp-ag{flex:1;min-width:0;overflow:hidden;font:700 calc(var(--k)*17px) 'Assistant',Arial,sans-serif;line-height:1.45;color:#2b1a0c}
+#sp-ag div{unicode-bidi:plaintext;text-align:start;min-height:1em}
+#sp-pics{flex:1.25;min-width:0;display:flex;gap:calc(var(--k)*8px);min-height:0}
+#sp-pics.v{flex-direction:column}
+.sp-ph{flex:1;min-width:0;min-height:0;border:calc(var(--k)*3px) solid #b8923a;border-radius:calc(var(--k)*3px);background-color:rgba(0,0,0,.04);background-size:contain;background-repeat:no-repeat;background-position:center}
+</style>
+<div id="sp-wrap" data-html2canvas-ignore="true"><div id="sp-stage"><div id="sp-fr"></div><div id="sp-in">
+<div id="sp-bar"><div id="sp-clk"></div><div id="sp-tm"><b>MEETING TIME</b><span id="sp-tmv">00:00:00</span></div><div id="sp-dt"></div></div>
+<div id="sp-ttl"></div><div id="sp-body"><div id="sp-ag"></div><div id="sp-pics"></div></div>
+</div></div></div>
+<script id="sp-script">
+(function(){
+  var W=document.getElementById('sp-wrap'), S=document.getElementById('sp-stage');
+  var st=null, off=0, lastV=-1, lastKey='';
+  var preview=/[?&]preview=1/.test(location.search);
+  function $(i){return document.getElementById(i);}
+  function pad(n){return (n<10?'0':'')+n;}
+  function now(){return Date.now()+off;}
+  function scale(){var s=Math.min(innerWidth/1920,innerHeight/1080);S.style.transform='scale('+s+') translate(-50%,-50%)';S.style.marginLeft='0';
+    S.style.left=(innerWidth/2)+'px';S.style.top=(innerHeight/2)+'px';}
+  /* translate(-50%,-50%) is applied in the scaled space, so the stage stays centred at any TV size */
+  function gem(n){var L=[[400,'ת'],[300,'ש'],[200,'ר'],[100,'ק'],[90,'צ'],[80,'פ'],[70,'ע'],[60,'ס'],[50,'נ'],[40,'מ'],[30,'ל'],[20,'כ'],[10,'י'],[9,'ט'],[8,'ח'],[7,'ז'],[6,'ו'],[5,'ה'],[4,'ד'],[3,'ג'],[2,'ב'],[1,'א']],r='';
+    if(n>=1000)n=n%1000; for(var i=0;i<L.length;i++){while(n>=L[i][0]){if(n===15){r+='טו';n=0;break;}if(n===16){r+='טז';n=0;break;}r+=L[i][1];n-=L[i][0];}}
+    return r.length>1?r.slice(0,-1)+'\u05F4'+r.slice(-1):r+'\u05F3';}
+  function hebDate(d){try{
+    var e=new Intl.DateTimeFormat('en-u-ca-hebrew',{day:'numeric',year:'numeric'}).formatToParts(d),h=new Intl.DateTimeFormat('he-u-ca-hebrew',{month:'long'}).formatToParts(d),day=0,yr=0,mo='';
+    e.forEach(function(p){if(p.type==='day')day=parseInt(p.value,10);if(p.type==='year')yr=parseInt(p.value,10);});
+    h.forEach(function(p){if(p.type==='month')mo=p.value;});
+    return gem(day)+' '+mo+' '+gem(yr);}catch(e){return '';}}
+  function engDate(d){try{return d.toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});}catch(e){return '';}}
+  function elapsed(){var t=(st&&st.timer)||{};var ms=Number(t.accMs)||0;if(t.running&&t.startMs)ms+=Math.max(0,now()-Number(t.startMs));return Math.floor(ms/1000);}
+  function tick(){
+    if(W.style.display==='none')return;
+    var d=new Date(now()),h=d.getHours()%12||12;
+    $('sp-clk').textContent=h+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
+    var dk=d.toDateString();
+    if(dk!==tick.dk){tick.dk=dk;$('sp-dt').innerHTML='<div dir="rtl">'+hebDate(d)+'</div><div>'+engDate(d)+'</div>';}
+    var tm=$('sp-tm');
+    if(st&&st.timerShow!==false){tm.style.visibility='visible';var s=elapsed();$('sp-tmv').textContent=pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60);}
+    else tm.style.visibility='hidden';
+    if(!preview&&st&&st.until&&Number(st.until)>0&&now()>Number(st.until)){st.on=false;render();}
+  }
+  function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function url(id){return 'https://lh3.googleusercontent.com/d/'+encodeURIComponent(id)+'=w1600';}
+  function fit(){
+    var ag=$('sp-ag'); if(!ag||ag.style.display==='none')return;
+    var base=17*(st&&st.layout==1?1.35:1), k=3, size=base; ag.style.fontSize='calc(var(--k)*'+size+'px)';
+    var n=0; while(ag.scrollHeight>ag.clientHeight+2&&size>10&&n<40){size*=0.93;ag.style.fontSize='calc(var(--k)*'+size+'px)';n++;}
+  }
+  function render(){
+    if(!st||!st.on){W.style.display='none';document.documentElement.style.overflow='';return;}
+    var lay=Number(st.layout)||2, pics=(st.pics||[]).filter(Boolean), cnt=Math.max(1,Math.min(3,Number(st.picCount)||1));
+    pics=pics.slice(0,cnt);
+    var key=[st.v,lay,st.title,st.text,pics.join(',')].join('|');
+    W.style.display='block'; scale();
+    if(key!==lastKey){
+      lastKey=key;
+      $('sp-ttl').textContent=st.title||''; $('sp-ttl').style.display=(lay===3||!st.title)?'none':'block';
+      var ag=$('sp-ag'),pc=$('sp-pics');
+      ag.style.display=(lay===3)?'none':'block'; pc.style.display=(lay===1||!pics.length)?'none':'flex';
+      if(lay!==1&&!pics.length&&lay!==3)pc.style.display='none';
+      ag.innerHTML=String(st.text||'').split('\n').map(function(l){return '<div dir="auto">'+(esc(l)||'&nbsp;')+'</div>';}).join('');
+      pc.className=(lay===2&&pics.length>1)?'v':'';
+      pc.style.flex=(lay===3)?'1':'1.25';
+      pc.innerHTML=pics.map(function(id){return '<div class="sp-ph" style="background-image:url('+url(id)+')"></div>';}).join('');
+      document.documentElement.style.overflow='hidden';
+      fit();
+    }
+    tick();
+  }
+  function apply(d){
+    try{
+      if(!d||!d.ok)return;
+      off=Number(d.now)-Date.now(); st=d.special||{}; render();
+    }catch(e){}
+  }
+  function poll(){
+    var c=new AbortController(), to=setTimeout(function(){c.abort();},15000);
+    fetch(SCRIPT_URL+'?special=1&cb='+Date.now(),{signal:c.signal}).then(function(r){return r.json();}).then(function(d){clearTimeout(to);apply(d);}).catch(function(){clearTimeout(to);});
+  }
+  addEventListener('resize',function(){if(W.style.display!=='none'){scale();fit();}});
+  var sp=(location.search.match(/[?&]sp=([^&]*)/)||[])[1];
+  if(sp){ try{ var o=JSON.parse(decodeURIComponent(sp)); o.on=true; st=o; off=0; render(); }catch(e){} }
+  else { poll(); setInterval(poll,30000); }
+  setInterval(tick,1000);
+  window.__spState=function(){return st;};
+})();
+</script>
+<!-- ===== end SPECIAL SCREEN ===== -->
+
 </body>
 </html>
