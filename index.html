@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<title>Bayswater Master Board - COMPLETE v3.9.23</title>
+<title>Bayswater Master Board - COMPLETE v3.9.24</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <script>/* PREVIEW_ASOF: the manager-app "This Shabbos" preview opens the board with &preview=1&asof=YYYY-MM-DDTHH:MM:SS, and the board then behaves as if it were that moment. The TV never has these in its address, so it is unaffected. */
 (function(){try{var q=location.search;if(!/[?&]preview=1/.test(q))return;var m=/[?&]asof=([^&]+)/.exec(q);if(!m)return;var RD=Date,t=new RD(decodeURIComponent(m[1])).getTime();if(isNaN(t))return;var off=t-RD.now();
@@ -281,16 +281,18 @@ if (location.search.indexOf('test=1') !== -1 || location.hash.indexOf('test=1') 
     position: absolute; top: 0; left: 0; transition: opacity 0.8s ease-in-out;
   }
   /* v3.6 Oct 2026 — donor plaque (box next to Zmanim) */
+  /* v3.9.24 Dec 2026 — donor plaque: parchment + gold frame image + logo (files Kahal_Plaque_Bg.jpg / _Frame.png / _Logo.png next to this page) */
   #PLAQUE {
-    position: absolute; inset: 0; background: #f3e9d4; border: 6px solid #b8923a;
-    box-shadow: inset 0 0 0 2px #e6cf8f, inset 0 0 0 5px #b8923a;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 1.2vh 1.4vw; text-align: center; overflow: hidden; color: #4a2a12;
-    font-family: 'Suez One', 'Arial Hebrew', serif; direction: rtl;
+    position: absolute; inset: 0; background: #f3e9d4 url(Kahal_Plaque_Bg.jpg) center / 100% 100% no-repeat; border: 2px solid #b8923a;
+    overflow: hidden; color: #4a2a12; font-family: 'Suez One', 'Arial Hebrew', serif; direction: rtl; box-sizing: border-box;
   }
-  #PLAQUE .pl { white-space: normal; line-height: 1.1; text-wrap: balance; max-width: 100%; }
-  #PLAQUE .nw { white-space: nowrap; }
-  #PLAQUE .gap { height: .5em; }
+  #PLAQUE .plfr{position:absolute;left:0;top:0;right:0;bottom:0;box-sizing:border-box;pointer-events:none}
+  #PLAQUE .plc{position:absolute;left:0;top:0;right:0;bottom:0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;direction:rtl;overflow:hidden}
+  #PLAQUE .plc.em{justify-content:space-evenly}
+  #PLAQUE .plb{display:flex;flex-direction:column;align-items:center;gap:.08em;max-width:100%}
+  #PLAQUE .plg{height:19%;aspect-ratio:1079/819;max-width:100%;flex:none;background-repeat:no-repeat;background-position:center;background-size:contain}
+  #PLAQUE .pl{white-space:normal;line-height:1.1;text-wrap:balance;max-width:100%;font-weight:400}
+  #PLAQUE .nw{white-space:nowrap}
   .omer-box {
     flex: 1.3; border: 2px solid var(--gold); border-radius: 10px;
     background: var(--box2); display: flex; flex-direction: column;
@@ -2305,35 +2307,46 @@ function plaquesForDate(hebStr) {
     let c1 = plaqueNorm(parts[1]), c2 = plaqueNorm(parts[1] + (parts[2] || ''));
     return plaques.filter(p => { let m = plaqueNorm(p.hebMonth); return m && (m === c1 || m === c2); });
 }
-function renderPlaque(p) {
-    let el = $('PLAQUE'); if (!el) return;
-    let esc = t => String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    let h = '';
+const PL_FILES = { frame: 'Kahal_Plaque_Frame.png', logo: 'Kahal_Plaque_Logo.png' };
+  /* ---- plaque (v3.9.24 / sheets 1.3): same drawing on the board, in the app preview and in the printable JPEG ---- */
+  const PQ_PRE = 'בעבור שנדב זכות', PQ_WHAT = 'נר למאור וקאווע';
+function plaqueFill(el, p, emptyText, B, wrapName) {
+    var esc = function (t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+    var logo = '<div class="plg" style="background-image:url(' + B.logo + ')"></div>', h = '<div class="plfr"></div>', empty = !p;
     if (!p) {
-        if (plaqueEmpty) h = '<div class="pl" style="font-size:1em">' + esc(plaqueEmpty).replace(/\r?\n/g,'<br>') + '</div>';
+      h += '<div class="plc em">' + (emptyText ? logo + '<div class="pl" style="font-size:1em">' + esc(emptyText).replace(/\r?\n/g, '<br>') + '</div>' : '') + '</div>';
     } else {
-        if (p.intro) h += '<div class="pl" style="font-size:.9em">' + esc(p.intro) + '</div>';
-        if (p.name)  h += '<div class="pl" style="font-size:1.7em">' + esc(plWrapName(p.name)) + '</div>';
-        if (p.intro || p.name) h += '<div class="gap"></div>';
-        h += '<div class="pl" style="font-size:.9em">' + esc(PL_PRE_LINE) + '</div>';
-        h += '<div class="pl nw" style="font-size:1.9em">' + esc(PL_WHAT) + '</div>';
-        if (p.hebMonth) h += '<div class="pl nw" style="font-size:1.2em">- לחודש ' + esc(p.hebMonth) + ' -</div>';
-        if (p.ded)   h += '<div class="gap"></div><div class="pl" style="font-size:.95em">' + esc(p.ded).replace(/\r?\n/g,'<br>') + '</div>';
+      h += '<div class="plc">' + logo;
+      h += '<div class="plb">' + (p.intro ? '<div class="pl" style="font-size:.55em">' + esc(p.intro) + '</div>' : '') + (p.name ? '<div class="pl" style="font-size:1em">' + esc(wrapName(p.name)) + '</div>' : '') + '</div>';
+      h += '<div class="plb"><div class="pl" style="font-size:.58em">' + esc(PQ_PRE) + '</div><div class="pl nw" style="font-size:1.06em;color:#7a1f1f">' + esc(PQ_WHAT) + '</div>' + (p.hebMonth ? '<div class="pl nw" style="font-size:.85em">- לחודש ' + esc(p.hebMonth) + ' -</div>' : '') + '</div>';
+      if (p.ded) h += '<div class="pl" style="font-size:1em">' + esc(p.ded).replace(/\r?\n/g, '<br>') + '</div>';
+      h += '</div>';
     }
     el.innerHTML = h;
-    document.fonts.ready.then(() => {
-        let cs = getComputedStyle(el);
-        let innerW = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-        let hi = p ? el.clientHeight * 0.2 : el.clientHeight * 0.14, best = 2;
-        // Scan down from the largest sensible size (wrapping makes "fits" non-monotonic, so no bisecting).
-        for (let m = hi; m >= 2; m -= 0.5) {
-          el.style.fontSize = m + 'px';
-          let ok = el.scrollHeight <= el.clientHeight;
-          el.querySelectorAll('.pl').forEach(e => { if (e.scrollWidth > innerW + 1) ok = false; });
-          if (ok) { best = m; break; }
-        }
-        el.style.fontSize = best + 'px';
+    var txt = (p ? [p.intro, p.name, p.hebMonth, p.ded].join(' ') : emptyText || '') + PQ_PRE + PQ_WHAT + 'הי"ומו"ה';
+    var fl = (document.fonts && document.fonts.load) ? Promise.all([document.fonts.load("20px 'Suez One'", txt), document.fonts.ready]).catch(function () {}) : Promise.resolve();
+    return fl.then(function () {
+      var W = el.clientWidth, H = el.clientHeight, plc = el.querySelector('.plc'), fr = el.querySelector('.plfr');
+      if (!W || !H || !plc) return;
+      var c = Math.round(W * 0.143);
+      fr.style.cssText = 'border:' + c + 'px solid transparent;border-image-source:url(' + B.frame + ');border-image-slice:297;border-image-width:' + c + 'px;border-image-repeat:stretch';
+      var padT = Math.round(H * 0.065), padS = Math.round(W * 0.115), padB = Math.round(H * 0.07);
+      plc.style.padding = padT + 'px ' + padS + 'px ' + padB + 'px';
+      var innerW = W - 2 * padS, innerH = H - padT - padB, best = 2;
+      for (var m = H * 0.12; m >= 2; m -= 0.5) {
+        el.style.fontSize = m + 'px';
+        var ok = plc.scrollHeight <= plc.clientHeight + 1, sum = 0;
+        for (var i = 0; i < plc.children.length; i++) sum += plc.children[i].getBoundingClientRect().height;
+        if (sum + H * 0.05 > innerH) ok = false;
+        plc.querySelectorAll('.pl').forEach(function (e) { if (e.scrollWidth > innerW + 1) ok = false; });
+        if (ok) { best = m; break; }
+      }
+      el.style.fontSize = best + 'px';
     });
+  }
+function renderPlaque(p) {
+    let el = $('PLAQUE'); if (!el) return;
+    plaqueFill(el, p, plaqueEmpty, PL_FILES, plWrapName);
 }
 function updatePlaque(hebStr) {
     plaqueHeb = hebStr || '';
