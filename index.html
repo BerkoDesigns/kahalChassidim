@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<title>Bayswater Master Board - COMPLETE vv3.9.27</title>
+<title>Bayswater Master Board - COMPLETE vv3.9.28</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <script>/* PREVIEW_ASOF: the manager-app "This Shabbos" preview opens the board with &preview=1&asof=YYYY-MM-DDTHH:MM:SS, and the board then behaves as if it were that moment. The TV never has these in its address, so it is unaffected. */
 (function(){try{var q=location.search;if(!/[?&]preview=1/.test(q))return;var m=/[?&]asof=([^&]+)/.exec(q);if(!m)return;var RD=Date,t=new RD(decodeURIComponent(m[1])).getTime();if(isNaN(t))return;var off=t-RD.now();
@@ -230,6 +230,9 @@ if (location.search.indexOf('test=1') !== -1 || location.hash.indexOf('test=1') 
   #row_special { background: #e0f5f2 !important; }
   #row_special .z-label { color: #1a5c52 !important; }
   #row_special .z-time  { color: #1a5c52 !important; }
+  #row_special.cand-prev { background: transparent !important; }
+  #row_special.cand-prev .z-label { color: var(--gold-dark) !important; }
+  #row_special.cand-prev .z-time  { color: var(--text) !important; }
   #r11 { background: var(--box); }
   .content-col { flex: 1; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
   .data-box {
@@ -1524,9 +1527,17 @@ function updateUI() {
     }
 
     // RULE 11: Candle lighting
-    let candleTime = (dToday.candle || "").trim();
-    if (candleTime !== "" && now.getHours() !== 0) {
+    // v3.9.28: on Shabbos / Yom Tov DAY (no candle lighting of its own) the row stays, in plain colours, with the previous evening's
+    // candle lighting, until Shabbos / Yom Tov ends (RT incl. buffer) - people asked to see it for reference.
+    let candleTime = (dToday.candle || "").trim(), candlePrev = false;
+    if (candleTime === "") {
+        let dYest = schedule[getIsoMinusDays(getIso(now), 1)];
+        let yc = dYest ? String(dYest.candle || "").trim() : "";
+        if (yc !== "" && cSec < rtSecs) { candleTime = yc; candlePrev = true; }
+    }
+    if (candleTime !== "" && (candlePrev || now.getHours() !== 0)) {
         $('row_special').style.display = 'flex';
+        $('row_special').classList.toggle('cand-prev', candlePrev);
         $('z_spec_time').innerHTML = fmtZman(candleTime);
     } else {
         $('row_special').style.display = 'none';
@@ -2829,7 +2840,7 @@ function checkAndCapture(force = false) {
 
 setInterval(() => checkAndCapture(false), 60000);
 </script>
-<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.9.27 ===== -->
+<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.9.28 ===== -->
 <style id="sp-style">
 #sp-wrap{position:fixed;inset:0;z-index:2147483000;background:#000;display:none;overflow:hidden;direction:ltr}
 #sp-stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;--k:3.1;overflow:hidden;background:url(Kahal_Plaque_Bg.jpg) 0 0/100% 100%;color:#2b1a0c;}
