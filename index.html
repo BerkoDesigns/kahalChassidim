@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<title>Bayswater Master Board - COMPLETE vv3.9.26</title>
+<title>Bayswater Master Board - COMPLETE vv3.9.27</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <script>/* PREVIEW_ASOF: the manager-app "This Shabbos" preview opens the board with &preview=1&asof=YYYY-MM-DDTHH:MM:SS, and the board then behaves as if it were that moment. The TV never has these in its address, so it is unaffected. */
 (function(){try{var q=location.search;if(!/[?&]preview=1/.test(q))return;var m=/[?&]asof=([^&]+)/.exec(q);if(!m)return;var RD=Date,t=new RD(decodeURIComponent(m[1])).getTime();if(isNaN(t))return;var off=t-RD.now();
@@ -2296,6 +2296,7 @@ const PL_NAME_PREFIX = 'מו"ה', PL_NAME_SUFFIX = 'הי"ו';
 // Adds the built-in prefix + blessing around a donor name; strips them first if typed, so they never double.
 function plWrapName(n) {
   n = String(n || '').trim(); if (!n) return '';
+  if (n.indexOf('|') >= 0) { var q = n.split('|'); return [q[0], q[1], q.slice(2).join('|')].map(function (z) { return String(z || '').trim(); }).filter(Boolean).join(' '); }  // v3.9.27: donor saved with its own title (before|NAME|after)
   const Q = '["\u05F4\u201D\u201C]';
   n = n.replace(new RegExp('^מו' + Q + '?ה\\s*'), '').replace(new RegExp('\\s*הי' + Q + '?ו$'), '').trim();
   return n ? PL_NAME_PREFIX + ' ' + n + ' ' + PL_NAME_SUFFIX : '';
@@ -2828,7 +2829,7 @@ function checkAndCapture(force = false) {
 
 setInterval(() => checkAndCapture(false), 60000);
 </script>
-<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.9.26 ===== -->
+<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.9.27 ===== -->
 <style id="sp-style">
 #sp-wrap{position:fixed;inset:0;z-index:2147483000;background:#000;display:none;overflow:hidden;direction:ltr}
 #sp-stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;--k:3.1;overflow:hidden;background:url(Kahal_Plaque_Bg.jpg) 0 0/100% 100%;color:#2b1a0c;}
