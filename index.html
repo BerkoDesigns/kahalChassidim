@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<title>Bayswater Master Board - COMPLETE vv3.9.28</title>
+<title>Bayswater Master Board - COMPLETE vv3.9.29</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <script>/* PREVIEW_ASOF: the manager-app "This Shabbos" preview opens the board with &preview=1&asof=YYYY-MM-DDTHH:MM:SS, and the board then behaves as if it were that moment. The TV never has these in its address, so it is unaffected. */
 (function(){try{var q=location.search;if(!/[?&]preview=1/.test(q))return;var m=/[?&]asof=([^&]+)/.exec(q);if(!m)return;var RD=Date,t=new RD(decodeURIComponent(m[1])).getTime();if(isNaN(t))return;var off=t-RD.now();
@@ -284,9 +284,10 @@ if (location.search.indexOf('test=1') !== -1 || location.hash.indexOf('test=1') 
     position: absolute; top: 0; left: 0; transition: opacity 0.8s ease-in-out;
   }
   /* v3.6 Oct 2026 — donor plaque (box next to Zmanim) */
+  /* v3.9.29 Dec 2026 — donor plaque on the board now uses the LIGHT parchment like the print (new file Kahal_Plaque_Bg_Light.jpg next to this page; the special screen still uses Kahal_Plaque_Bg.jpg) */
   /* v3.9.24 Dec 2026 — donor plaque: parchment + gold frame image + logo (files Kahal_Plaque_Bg.jpg / _Frame.png / _Logo.png next to this page) */
   #PLAQUE {
-    position: absolute; inset: 0; background: #f3e9d4 url(Kahal_Plaque_Bg.jpg) center / 100% 100% no-repeat; border: 2px solid #b8923a;
+    position: absolute; inset: 0; background: #f6efe0 url(Kahal_Plaque_Bg_Light.jpg) center / 100% 100% no-repeat; border: 2px solid #b8923a;
     overflow: hidden; color: #4a2a12; font-family: 'Suez One', 'Arial Hebrew', serif; direction: rtl; box-sizing: border-box;
   }
   #PLAQUE .plfr{position:absolute;left:0;top:0;right:0;bottom:0;box-sizing:border-box;pointer-events:none}
@@ -2840,7 +2841,7 @@ function checkAndCapture(force = false) {
 
 setInterval(() => checkAndCapture(false), 60000);
 </script>
-<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.9.28 ===== -->
+<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.9.29 ===== -->
 <style id="sp-style">
 #sp-wrap{position:fixed;inset:0;z-index:2147483000;background:#000;display:none;overflow:hidden;direction:ltr}
 #sp-stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;--k:3.1;overflow:hidden;background:url(Kahal_Plaque_Bg.jpg) 0 0/100% 100%;color:#2b1a0c;}
