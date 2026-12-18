@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<title>Bayswater Master Board - COMPLETE vv3.9.30</title>
+<title>Bayswater Master Board - COMPLETE vv3.9.32</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <script>/* PREVIEW_ASOF: the manager-app "This Shabbos" preview opens the board with &preview=1&asof=YYYY-MM-DDTHH:MM:SS, and the board then behaves as if it were that moment. The TV never has these in its address, so it is unaffected. */
 (function(){try{var q=location.search;if(!/[?&]preview=1/.test(q))return;var m=/[?&]asof=([^&]+)/.exec(q);if(!m)return;var RD=Date,t=new RD(decodeURIComponent(m[1])).getTime();if(isNaN(t))return;var off=t-RD.now();
@@ -235,6 +235,11 @@ if (location.search.indexOf('test=1') !== -1 || location.hash.indexOf('test=1') 
   #row_special.cand-prev .z-label { color: var(--gold-dark) !important; }
   #row_special.cand-prev .z-time  { color: var(--text) !important; }
   #r11 { background: var(--box); }
+  /* v3.9.32 Dec 18 2026: ONE image no longer flips/fades (rotateP1 + loadData); v3.9.31: Tehillim Yomi row, bottom of the times column (monthly 30-day cycle by Hebrew date) */
+  .tehillim-row { flex: none; height: 5.2vh; display: flex; justify-content: space-between; align-items: center; padding: 0 8px; background: #e9dcbc; border-top: 2px solid var(--gold); overflow: hidden; white-space: nowrap; }
+  .tehillim-row .t-label { color: var(--gold-dark); font-size: 3.4vh; font-weight: 700; font-family: 'Assistant', 'Arial Hebrew', sans-serif; }
+  .tehillim-row .t-val { color: var(--gold-dark); font-size: 3.4vh; font-family: 'Suez One', 'Arial Hebrew', serif; direction: rtl; }
+  .tehillim-row .t-val.long { font-size: 2.7vh; }
   .content-col { flex: 1; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
   .data-box {
     flex: 1.2; border: 2px solid var(--gold); border-radius: 10px;
@@ -381,6 +386,7 @@ if (location.search.indexOf('test=1') !== -1 || location.hash.indexOf('test=1') 
       <div class="z-row" id="r10"><span class="z-label">שקיעת החמה</span><span class="z-time" id="z10">--:--</span></div>
       <div class="z-row" id="r-tzeit60"><span class="z-label">60 - שקיעה</span><span class="z-time" id="z-tzeit60">--:--</span></div>
       <div class="z-row" id="r11"><span class="z-label">רבינו תם</span><span class="z-time" id="z11">--:--</span></div>
+      <div class="tehillim-row" id="r-tehillim"><span class="t-label">תהילים יומי</span><span class="t-val" id="tehillim-val"></span></div>
     </div>
 
     <div class="content-col">
@@ -601,6 +607,38 @@ function firstHebDateOnOrAfter(floorIso, month, day) {
         d = new Date(d.getTime() + 86400000);
     }
     return null;
+}
+
+// ── TEHILLIM YOMI (v3.9.31) ─────────────────────────────────────────
+// The monthly cycle: Tehillim is split into 30 portions by Hebrew day of the month. In a month of 29 days the 29th and 30th
+// portions are said together on the 29th (chapters 140-150). Psalm 119 is split over days 25 and 26. Day comes from the same
+// date the board shows (dIso), via the browser's Hebrew calendar. No list of months to maintain.
+const TEHILLIM_DAYS = [null,
+    [1,9],[10,17],[18,22],[23,28],[29,34],[35,38],[39,43],[44,48],[49,54],[55,59],
+    [60,65],[66,68],[69,71],[72,76],[77,78],[79,82],[83,87],[88,89],[90,96],[97,103],
+    [104,105],[106,107],[108,112],[113,118],'119a','119b',[120,134],[135,139],[140,144],[145,150]];
+function hebNum(n) {
+    const ones = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'], tens = ['', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ'];
+    let out = '';
+    if (n >= 100) { out += ['', 'ק', 'ר', 'ש', 'ת'][Math.floor(n / 100)]; n = n % 100; }
+    if (n === 15) out += 'טו'; else if (n === 16) out += 'טז';
+    else { out += tens[Math.floor(n / 10)] + ones[n % 10]; }
+    if (out.length === 1) return out + '׳';
+    return out.slice(0, -1) + '״' + out.slice(-1);
+}
+function tehillimLabel(hebDay, monthHas30) {
+    const e = TEHILLIM_DAYS[hebDay];
+    if (!e) return '';
+    if (e === '119a') return 'קי״ט: ' + hebNum(1) + ' – ' + hebNum(96);
+    if (e === '119b') return 'קי״ט: ' + hebNum(97) + ' – ' + hebNum(176);
+    let a = e[0], b = e[1];
+    if (hebDay === 29 && !monthHas30) b = 150;
+    return hebNum(a) + ' – ' + hebNum(b);
+}
+function tehillimForIso(iso) {
+    const d = isoToNoonUTC(iso), heb = hebrewYMD(d);
+    const tomorrow = hebrewYMD(new Date(d.getTime() + 86400000));
+    return tehillimLabel(heb.day, tomorrow.day === 30);   // on the 29th: if tomorrow is the 30th the month has 30 days
 }
 
 // ── HARDCODED NO-TACHANUN DAYS (item 5) ─────────────────────────────
@@ -1283,11 +1321,16 @@ function rotateP1() {
     // trying to load a dead file forever and falls back to the first image
     // that does still exist instead. Matches Chesed V'Emes's own existing
     // "active.includes(activeImageId) ? activeImageId : active[0]" pattern.
-    if (!p1Rotation) {
+    // v3.9.32: ONE image, or rotation off -> show it once and never fade/reload it again. Only when the picture is really a
+    // different one is the src changed (with the fade). Same behavior as the Chesed V'Emes board.
+    if (!p1Rotation || p1Images.length === 1) {
         const id = (p1Images.includes(activeImageId) ? activeImageId : p1Images[0]) || "";
         if (id) {
-            $('p1').style.opacity = 0;
-            setTimeout(() => { $('p1').src = "https://lh3.googleusercontent.com/d/" + id + "=w1200"; $('p1').style.opacity = 1; }, 800);
+            const newSrc = "https://lh3.googleusercontent.com/d/" + id + "=w1200";
+            if ($('p1').src !== newSrc) {
+                $('p1').style.opacity = 0;
+                setTimeout(() => { $('p1').src = newSrc; $('p1').style.opacity = 1; }, 800);
+            }
         }
         return;
     }
@@ -1499,6 +1542,7 @@ function updateUI() {
         lastRtHold = rtHold;
         $('DAY_LABEL').innerText   = DAY_MAP[dDate.day] || dDate.day;
         $('DATE_LABEL').innerText  = dDate.heb;
+        try { const tv = $('tehillim-val'); if (tv) { const lbl = tehillimForIso(dIso); tv.innerText = lbl; tv.classList.toggle('long', lbl.indexOf(':') >= 0); } } catch (e) {}   // v3.9.31 Tehillim Yomi
         $('PARSHA_LABEL').innerText = dDate.parsha ? "פרשת " + dDate.parsha : "";
         // The displayed RT time's +2-minute buffer follows the same rule
         // as the logic-level rtSecs above (RULE 2 & 3): only Shabbat, Yom
@@ -2402,7 +2446,7 @@ function loadData() {
         p1Rotation  = d.p1Rotation !== false;
         activeImageId = d.activeImageId || "";
         // If rotation off, clear timer and show single image
-        if (!p1Rotation) {
+        if (!p1Rotation || p1Images.length === 1) {   // v3.9.32: one image = no rotation timer, no fade
             if (p1RotateTimer) { clearInterval(p1RotateTimer); p1RotateTimer = null; }
             if (!isShabbosImageActive) rotateP1();
         } else if (p1Images.length > 0 && !p1RotateTimer) {
@@ -2844,7 +2888,7 @@ function checkAndCapture(force = false) {
 
 setInterval(() => checkAndCapture(false), 60000);
 </script>
-<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.9.30 ===== -->
+<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.9.32 ===== -->
 <style id="sp-style">
 #sp-wrap{position:fixed;inset:0;z-index:2147483000;background:#000;display:none;overflow:hidden;direction:ltr}
 #sp-stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;--k:3.1;overflow:hidden;background:url(Kahal_Plaque_Bg.jpg) 0 0/100% 100%;color:#2b1a0c;}
