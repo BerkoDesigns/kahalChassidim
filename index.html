@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<title>Bayswater Master Board - COMPLETE vv3.9.34</title>
+<title>Bayswater Master Board - COMPLETE vv3.9.35</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <script>/* PREVIEW_ASOF: the manager-app "This Shabbos" preview opens the board with &preview=1&asof=YYYY-MM-DDTHH:MM:SS, and the board then behaves as if it were that moment. The TV never has these in its address, so it is unaffected. */
 (function(){try{var q=location.search;if(!/[?&]preview=1/.test(q))return;var m=/[?&]asof=([^&]+)/.exec(q);if(!m)return;var RD=Date,t=new RD(decodeURIComponent(m[1])).getTime();if(isNaN(t))return;var off=t-RD.now();
@@ -235,13 +235,14 @@ if (location.search.indexOf('test=1') !== -1 || location.hash.indexOf('test=1') 
   #row_special.cand-prev .z-label { color: var(--gold-dark) !important; }
   #row_special.cand-prev .z-time  { color: var(--text) !important; }
   #r11 { background: var(--box); }
+  /* v3.9.35 Dec 20 2026: Tehillim row fonts now match the other rows (label = Suez One like the zman names, chapters = Assistant bold like the times) */
   /* v3.9.34 Dec 20 2026: row shorter (5.6vh), chapters bold in the same font as the label */
   /* v3.9.33 Dec 20 2026: Tehillim Yomi row made to stand out (warm brown band, cream words, taller, bigger text) */
   /* v3.9.32 Dec 18 2026: ONE image no longer flips/fades (rotateP1 + loadData); v3.9.31: Tehillim Yomi row, bottom of the times column (monthly 30-day cycle by Hebrew date) */
   .tehillim-row { flex: none; height: 5.6vh; display: flex; justify-content: space-between; align-items: center; padding: 0 8px; background: #7a5e2a; border-top: 3px solid var(--gold); overflow: hidden; white-space: nowrap; }
-  .tehillim-row .t-label { color: #fff3d6; font-size: 3.0vh; font-weight: 700; font-family: 'Assistant', 'Arial Hebrew', sans-serif; }
-  .tehillim-row .t-val { color: #fff3d6; font-size: 3.0vh; font-weight: 700; font-family: 'Assistant', 'Arial Hebrew', sans-serif; direction: rtl; }
-  .tehillim-row .t-val.long { font-size: 2.5vh; }
+  .tehillim-row .t-label { color: #fff3d6; font-size: calc(3.4vh * var(--tk, 1)); font-family: 'Suez One', 'Arial Hebrew', serif; }
+  .tehillim-row .t-val { color: #fff3d6; font-size: calc(3.0vh * var(--tk, 1)); font-weight: 700; font-family: 'Assistant', sans-serif; direction: rtl; }
+  .tehillim-row .t-val.long { font-size: calc(2.5vh * var(--tk, 1)); }
   .content-col { flex: 1; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
   .data-box {
     flex: 1.2; border: 2px solid var(--gold); border-radius: 10px;
@@ -637,6 +638,15 @@ function tehillimLabel(hebDay, monthHas30) {
     if (hebDay === 29 && !monthHas30) b = 150;
     return hebNum(a) + ' – ' + hebNum(b);
 }
+// v3.9.35: shrink the Tehillim row text a little if the real fonts make it wider than the row (never clips)
+function fitTehillim() {
+    try {
+        const row = $('r-tehillim'); if (!row) return;
+        let k = 1; row.style.setProperty('--tk', 1);
+        while (row.scrollWidth > row.clientWidth + 1 && k > 0.55) { k -= 0.05; row.style.setProperty('--tk', k.toFixed(2)); }
+    } catch (e) {}
+}
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { try { fitTehillim(); } catch (e) {} });
 function tehillimForIso(iso) {
     const d = isoToNoonUTC(iso), heb = hebrewYMD(d);
     const tomorrow = hebrewYMD(new Date(d.getTime() + 86400000));
@@ -1544,7 +1554,7 @@ function updateUI() {
         lastRtHold = rtHold;
         $('DAY_LABEL').innerText   = DAY_MAP[dDate.day] || dDate.day;
         $('DATE_LABEL').innerText  = dDate.heb;
-        try { const tv = $('tehillim-val'); if (tv) { const lbl = tehillimForIso(dIso); tv.innerText = lbl; tv.classList.toggle('long', lbl.indexOf(':') >= 0); } } catch (e) {}   // v3.9.31 Tehillim Yomi
+        try { const tv = $('tehillim-val'); if (tv) { const lbl = tehillimForIso(dIso); tv.innerText = lbl; tv.classList.toggle('long', lbl.indexOf(':') >= 0); fitTehillim(); } } catch (e) {}   // v3.9.31 Tehillim Yomi
         $('PARSHA_LABEL').innerText = dDate.parsha ? "פרשת " + dDate.parsha : "";
         // The displayed RT time's +2-minute buffer follows the same rule
         // as the logic-level rtSecs above (RULE 2 & 3): only Shabbat, Yom
@@ -2890,7 +2900,7 @@ function checkAndCapture(force = false) {
 
 setInterval(() => checkAndCapture(false), 60000);
 </script>
-<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.9.34 ===== -->
+<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.9.35 ===== -->
 <style id="sp-style">
 #sp-wrap{position:fixed;inset:0;z-index:2147483000;background:#000;display:none;overflow:hidden;direction:ltr}
 #sp-stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;--k:3.1;overflow:hidden;background:url(Kahal_Plaque_Bg.jpg) 0 0/100% 100%;color:#2b1a0c;}
