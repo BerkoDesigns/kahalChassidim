@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<title>Bayswater Master Board - COMPLETE v3.9.37</title>
+<title>Bayswater Master Board - COMPLETE v3.9.38</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <script>/* PREVIEW_ASOF: the manager-app "This Shabbos" preview opens the board with &preview=1&asof=YYYY-MM-DDTHH:MM:SS, and the board then behaves as if it were that moment. The TV never has these in its address, so it is unaffected. */
 (function(){try{var q=location.search;if(!/[?&]preview=1/.test(q))return;var m=/[?&]asof=([^&]+)/.exec(q);if(!m)return;var RD=Date,t=new RD(decodeURIComponent(m[1])).getTime();if(isNaN(t))return;var off=t-RD.now();
@@ -259,9 +259,9 @@ if (location.search.indexOf('test=1') !== -1 || location.hash.indexOf('test=1') 
   }
   .data-box-title.text-hidden { color: transparent; }
   /* v3.9.37: 'phones off' strip at the bottom of the TEF box, weekdays only (shown/hidden by setPhoneStrip) */
-  .phone-strip { display: none; flex: none; align-items: center; justify-content: center; gap: 1.2vh; margin: 0.4vh 0.8vh 0.8vh; padding: 0.5vh 1vh; border: 2px solid var(--gold); border-radius: 8px; background: #F7F2E8; direction: rtl; }
-  .phone-strip svg { height: 5.2vh; width: 5.2vh; flex: none; }
-  .phone-strip .ps-txt { font-family: 'Suez One', 'Arial Hebrew', serif; font-size: 2.3vh; line-height: 1.15; color: #7a1f14; text-align: center; }
+  .phone-strip { display: none; flex: none; align-items: center; justify-content: center; gap: 1.1vh; margin: 0.2vh 0.7vh 0.6vh; padding: 0.35vh 0.9vh; border: 2px solid var(--gold); border-radius: 8px; background: #F7F2E8; direction: rtl; }
+  .phone-strip svg { height: 4.6vh; width: 4.6vh; flex: none; }
+  .phone-strip .ps-txt { font-family: 'Suez One', 'Arial Hebrew', serif; font-size: 2.2vh; line-height: 1.15; color: #7a1f14; text-align: center; }
   #TEF { text-wrap: balance; }
   .data-box-content {
     flex: 1; display: flex; align-items: center; justify-content: center;
@@ -1077,6 +1077,18 @@ function fit(el, vhStart) {
     el.style.fontSize = vh + "vh";
     while (el.scrollHeight > p.offsetHeight && vh > 1.0) {
         vh -= 0.15;
+        el.style.fontSize = vh + "vh";
+    }
+}
+
+// v3.9.38: like fit() but in much finer steps (0.03vh), so the text ends up as large as the box allows. Used for the TEF box only.
+function fitFine(el, vhStart) {
+    if (!el) return;
+    let p = el.parentElement;
+    let vh = vhStart;
+    el.style.fontSize = vh + "vh";
+    while (el.scrollHeight > p.offsetHeight && vh > 1.0) {
+        vh -= 0.03;
         el.style.fontSize = vh + "vh";
     }
 }
@@ -2365,7 +2377,7 @@ function setDataBox(id, text, showHeader) {
     contentEl.innerHTML = makeTimesGoldHTML(text);
     
     // 2. Measure and scale typography using actual HTML bounds so content never overflows or cuts off
-    fit(contentEl, startVh);
+    if (id === 'TEF') fitFine(contentEl, startVh); else fit(contentEl, startVh);
 }
 
 // v3.9.37: message re-flow. Only for a TEF text with no digits at all (a message, not times) and no {{ }} markup.
@@ -2392,7 +2404,7 @@ function setPhoneStrip(show) {
     const want = show ? 'flex' : 'none';
     if (s.style.display === want) return;
     s.style.display = want;
-    const t = $('TEF'); if (t) fit(t, tefFitStart);
+    const t = $('TEF'); if (t) fitFine(t, tefFitStart);
 }
 // RULE 14: DATA LOAD
 // ── DONOR PLAQUE (v3.6 Oct 2026) ──────────────────────────────────
@@ -2939,7 +2951,7 @@ function checkAndCapture(force = false) {
 
 setInterval(() => checkAndCapture(false), 60000);
 </script>
-<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.9.37 (3.9.37: weekday 'phones off' strip in the TEF box; a pure message in the TEF box is re-flowed into phrases) ===== -->
+<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.9.38 (3.9.38: TEF message text fills the box with finer size steps, phone strip slimmer; 3.9.37: weekday 'phones off' strip in the TEF box; a pure message in the TEF box is re-flowed into phrases) ===== -->
 <style id="sp-style">
 #sp-wrap{position:fixed;inset:0;z-index:2147483000;background:#000;display:none;overflow:hidden;direction:ltr}
 #sp-stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;--k:3.1;overflow:hidden;background:url(Kahal_Plaque_Bg.jpg) 0 0/100% 100%;color:#2b1a0c;}
