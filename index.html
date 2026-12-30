@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<title>Bayswater Master Board - COMPLETE v3.9.38</title>
+<title>Bayswater Master Board - COMPLETE v3.9.39</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <script>/* PREVIEW_ASOF: the manager-app "This Shabbos" preview opens the board with &preview=1&asof=YYYY-MM-DDTHH:MM:SS, and the board then behaves as if it were that moment. The TV never has these in its address, so it is unaffected. */
 (function(){try{var q=location.search;if(!/[?&]preview=1/.test(q))return;var m=/[?&]asof=([^&]+)/.exec(q);if(!m)return;var RD=Date,t=new RD(decodeURIComponent(m[1])).getTime();if(isNaN(t))return;var off=t-RD.now();
@@ -259,9 +259,9 @@ if (location.search.indexOf('test=1') !== -1 || location.hash.indexOf('test=1') 
   }
   .data-box-title.text-hidden { color: transparent; }
   /* v3.9.37: 'phones off' strip at the bottom of the TEF box, weekdays only (shown/hidden by setPhoneStrip) */
-  .phone-strip { display: none; flex: none; align-items: center; justify-content: center; gap: 1.1vh; margin: 0.2vh 0.7vh 0.6vh; padding: 0.35vh 0.9vh; border: 2px solid var(--gold); border-radius: 8px; background: #F7F2E8; direction: rtl; }
-  .phone-strip svg { height: 4.6vh; width: 4.6vh; flex: none; }
-  .phone-strip .ps-txt { font-family: 'Suez One', 'Arial Hebrew', serif; font-size: 2.2vh; line-height: 1.15; color: #7a1f14; text-align: center; }
+  .phone-strip { display: none; flex: none; align-items: center; justify-content: space-between; gap: 0.6vh; margin: 0.2vh 0.5vh 0.5vh; padding: 0.2vh 0.4vh; border: 2px solid var(--gold); border-radius: 8px; background: #F7F2E8; direction: rtl; }
+  .phone-strip svg { height: 5.4vh; width: 5.4vh; flex: none; }
+  .phone-strip .ps-txt { font-family: 'Suez One', 'Arial Hebrew', serif; font-size: 2.5vh; line-height: 1.15; color: #7a1f14; text-align: center; flex: 1; min-width: 0; white-space: nowrap; }
   #TEF { text-wrap: balance; }
   .data-box-content {
     flex: 1; display: flex; align-items: center; justify-content: center;
@@ -402,7 +402,7 @@ if (location.search.indexOf('test=1') !== -1 || location.hash.indexOf('test=1') 
        <div class="data-box" id="TEF-box" style="flex:1;">
   <div class="data-box-title" id="TEF-title">זמני התפילות לשבת ויום טוב</div>
   <div class="data-box-content"><span id="TEF">טוען מידע...</span></div>
-  <div class="phone-strip" id="TEF-phone"><svg viewBox="0 0 64 64" role="img" aria-label="No phones"><rect x="21" y="9" width="22" height="46" rx="4" fill="#1a1a1a"/><rect x="24" y="14" width="16" height="28" fill="#cfd8dc"/><circle cx="32" cy="32" r="27" fill="none" stroke="#C0392B" stroke-width="6"/><line x1="13" y1="13" x2="51" y2="51" stroke="#C0392B" stroke-width="6"/></svg><div class="ps-txt">נא לכבות או להשתיק את הטלפונים</div></div>
+  <div class="phone-strip" id="TEF-phone"><svg viewBox="0 0 90 90" role="img" aria-label="No phones"><rect x="27" y="8" width="36" height="74" rx="7" fill="#1a1a1a"/><rect x="31" y="17" width="28" height="50" rx="2" fill="#cfd8dc"/><rect x="40" y="11" width="10" height="2.5" rx="1.2" fill="#6b6b6b"/><circle cx="45" cy="74.5" r="3" fill="none" stroke="#8a8a8a" stroke-width="1.5"/><circle cx="45" cy="45" r="40" fill="none" stroke="#C0281C" stroke-width="6"/><line x1="16" y1="74" x2="74" y2="16" stroke="#C0281C" stroke-width="6" stroke-linecap="round"/></svg><div class="ps-txt">נא לכבות או להשתיק את הטלפונים</div></div>
         </div>
         <!-- RULE 12: SHABBAT IMAGE FREEZE ──────────────────────────────────────────────── -->
         <div class="img-box" style="flex:1;"><img id="p4" src="" alt="" crossorigin="anonymous" style="display:none;"><div id="PLAQUE"></div></div>
@@ -2951,7 +2951,7 @@ function checkAndCapture(force = false) {
 
 setInterval(() => checkAndCapture(false), 60000);
 </script>
-<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.9.38 (3.9.38: TEF message text fills the box with finer size steps, phone strip slimmer; 3.9.37: weekday 'phones off' strip in the TEF box; a pure message in the TEF box is re-flowed into phrases) ===== -->
+<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.9.39 (3.9.39: phones-off strip: clearer phone picture, picture at right edge, bigger text, less side padding; 3.9.38: TEF message text fills the box with finer size steps, phone strip slimmer; 3.9.37: weekday 'phones off' strip in the TEF box; a pure message in the TEF box is re-flowed into phrases) ===== -->
 <style id="sp-style">
 #sp-wrap{position:fixed;inset:0;z-index:2147483000;background:#000;display:none;overflow:hidden;direction:ltr}
 #sp-stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;--k:3.1;overflow:hidden;background:url(Kahal_Plaque_Bg.jpg) 0 0/100% 100%;color:#2b1a0c;}
