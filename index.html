@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<title>Bayswater Master Board - COMPLETE vv3.9.36</title>
+<title>Bayswater Master Board - COMPLETE v3.9.37</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <script>/* PREVIEW_ASOF: the manager-app "This Shabbos" preview opens the board with &preview=1&asof=YYYY-MM-DDTHH:MM:SS, and the board then behaves as if it were that moment. The TV never has these in its address, so it is unaffected. */
 (function(){try{var q=location.search;if(!/[?&]preview=1/.test(q))return;var m=/[?&]asof=([^&]+)/.exec(q);if(!m)return;var RD=Date,t=new RD(decodeURIComponent(m[1])).getTime();if(isNaN(t))return;var off=t-RD.now();
@@ -258,6 +258,11 @@ if (location.search.indexOf('test=1') !== -1 || location.hash.indexOf('test=1') 
     font-family: 'Heebo', sans-serif; letter-spacing: 0.3px;
   }
   .data-box-title.text-hidden { color: transparent; }
+  /* v3.9.37: 'phones off' strip at the bottom of the TEF box, weekdays only (shown/hidden by setPhoneStrip) */
+  .phone-strip { display: none; flex: none; align-items: center; justify-content: center; gap: 1.2vh; margin: 0.4vh 0.8vh 0.8vh; padding: 0.5vh 1vh; border: 2px solid var(--gold); border-radius: 8px; background: #F7F2E8; direction: rtl; }
+  .phone-strip svg { height: 5.2vh; width: 5.2vh; flex: none; }
+  .phone-strip .ps-txt { font-family: 'Suez One', 'Arial Hebrew', serif; font-size: 2.3vh; line-height: 1.15; color: #7a1f14; text-align: center; }
+  #TEF { text-wrap: balance; }
   .data-box-content {
     flex: 1; display: flex; align-items: center; justify-content: center;
     padding: 4px 6px; overflow: hidden;
@@ -394,9 +399,10 @@ if (location.search.indexOf('test=1') !== -1 || location.hash.indexOf('test=1') 
 
     <div class="content-col">
       <div style="height:49%; display:flex; gap:10px;">
-       <div class="data-box" style="flex:1;">
+       <div class="data-box" id="TEF-box" style="flex:1;">
   <div class="data-box-title" id="TEF-title">זמני התפילות לשבת ויום טוב</div>
   <div class="data-box-content"><span id="TEF">טוען מידע...</span></div>
+  <div class="phone-strip" id="TEF-phone"><svg viewBox="0 0 64 64" role="img" aria-label="No phones"><rect x="21" y="9" width="22" height="46" rx="4" fill="#1a1a1a"/><rect x="24" y="14" width="16" height="28" fill="#cfd8dc"/><circle cx="32" cy="32" r="27" fill="none" stroke="#C0392B" stroke-width="6"/><line x1="13" y1="13" x2="51" y2="51" stroke="#C0392B" stroke-width="6"/></svg><div class="ps-txt">נא לכבות או להשתיק את הטלפונים</div></div>
         </div>
         <!-- RULE 12: SHABBAT IMAGE FREEZE ──────────────────────────────────────────────── -->
         <div class="img-box" style="flex:1;"><img id="p4" src="" alt="" crossorigin="anonymous" style="display:none;"><div id="PLAQUE"></div></div>
@@ -2288,6 +2294,7 @@ function updateUI() {
 
     // RULE 12: Image freeze
     updateP1Image(isKodesh);
+    setPhoneStrip(!isKodesh);   // v3.9.37
 // Dynamic TEF title
 const tefTitle = $('TEF-title');
 if (tefTitle) {
@@ -2349,11 +2356,43 @@ function setDataBox(id, text, showHeader) {
         titleEl.classList.add('text-hidden');
     }
     
+    // v3.9.37: a pure message in the TEF box (no times in it) is re-flowed into phrases, bigger text
+    let startVh = 3.2;
+    if (id === 'TEF' && isPureMessage(text)) { text = reflowMsg(text); startVh = 4.0; }
+    if (id === 'TEF') tefFitStart = startVh;
+
     // 1. Inject parsed HTML string including breaks and bold gold text ranges first
     contentEl.innerHTML = makeTimesGoldHTML(text);
     
     // 2. Measure and scale typography using actual HTML bounds so content never overflows or cuts off
-    fit(contentEl, 3.2);
+    fit(contentEl, startVh);
+}
+
+// v3.9.37: message re-flow. Only for a TEF text with no digits at all (a message, not times) and no {{ }} markup.
+// Consecutive plain lines are joined into one paragraph (the browser then breaks it by phrase, text-wrap: balance);
+// a line that ends with a colon stays on its own line (heading), blank lines stay.
+let tefFitStart = 3.2;
+function isPureMessage(t) { return !!t && !/\d/.test(t) && !/\{\{/.test(t) && t.trim().length > 0; }
+function reflowMsg(t) {
+    const out = []; let buf = [];
+    const flush = () => { if (buf.length) { out.push(buf.join(' ')); buf = []; } };
+    t.replace(/\r/g, '').split('\n').forEach(raw => {
+        const l = raw.trim();
+        if (!l) { flush(); out.push(''); return; }
+        if (/[:\uFF1A]$/.test(l)) { flush(); out.push(l); return; }
+        buf.push(l);
+    });
+    flush();
+    // a parenthesis stays in one piece (no line break inside it)
+    return out.join('\n').replace(/\([^)]*\)/g, m => m.replace(/ /g, '\u00A0'));
+}
+// v3.9.37: 'phones off' strip, weekdays only. Called from updateUI (every 10 s) with !isKodesh.
+function setPhoneStrip(show) {
+    const s = $('TEF-phone'); if (!s) return;
+    const want = show ? 'flex' : 'none';
+    if (s.style.display === want) return;
+    s.style.display = want;
+    const t = $('TEF'); if (t) fit(t, tefFitStart);
 }
 // RULE 14: DATA LOAD
 // ── DONOR PLAQUE (v3.6 Oct 2026) ──────────────────────────────────
@@ -2900,7 +2939,7 @@ function checkAndCapture(force = false) {
 
 setInterval(() => checkAndCapture(false), 60000);
 </script>
-<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.9.36 ===== -->
+<!-- ===== SPECIAL SCREEN (takeover screen controlled from the manager app) | Board v3.9.37 (3.9.37: weekday 'phones off' strip in the TEF box; a pure message in the TEF box is re-flowed into phrases) ===== -->
 <style id="sp-style">
 #sp-wrap{position:fixed;inset:0;z-index:2147483000;background:#000;display:none;overflow:hidden;direction:ltr}
 #sp-stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;--k:3.1;overflow:hidden;background:url(Kahal_Plaque_Bg.jpg) 0 0/100% 100%;color:#2b1a0c;}
